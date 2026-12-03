@@ -13,6 +13,7 @@ import { adminRouter } from "./routes/admin";
 import { waitlistRouter } from "./routes/waitlist";
 import { displayRouter } from "./routes/display";
 import { analyticsRouter } from "./routes/analytics";
+import { chatRouter } from "./routes/chat";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 
 export function createApp() {
@@ -36,6 +37,7 @@ export function createApp() {
   app.use("/doctors", doctorsRouter);
   app.use("/appointments", appointmentsRouter);
   app.use("/payments", paymentsRouter);
+  app.use("/chat", chatRouter); // symptom chatbot (patients); never books by itself
   app.use("/appointments/qr", qrRouter);
   app.use(doctorSettingsRouter); // /doctors/:id/slots, /slots/:id, /doctors/:id, /doctors/:id/earnings
   app.use(queueRouter); // /doctors/:id/queue, /appointments/doctor/:id/call-next, etc.

@@ -11,45 +11,68 @@ import { issueRefund } from "../lib/refunds";
 import { assertDoctorBookable } from "../lib/bookable";
 import { ownedByAccount, resolveBookingPatient } from "../lib/family";
 import { leaveAlertInclude } from "../lib/leaveNow";
+import { withIdempotency } from "../lib/idempotency";
+import { markChatBooking } from "../lib/chatbot/stats";
 
 /** On a patient's own views: who the visit is for (themself or a family member). */
 const visitFor = { select: { id: true, fullName: true, accountHolderId: true } } as const;
 
 export const appointmentsRouter = Router();
 
+/**
+ * Holds a free slot for 10 minutes as PENDING_PAYMENT. Only the payment
+ * webhook turns it into a booking. The same checks for every caller, the
+ * normal flow and the chatbot alike: the doctor is verified and active, the
+ * patient is the account holder or their own family member, and the slot
+ * claim is atomic.
+ */
+async function holdSlot(holderId: string, slotId: string, requestedPatientId: string | undefined) {
+  // Who the visit is for: the account holder or one of their own family members.
+  const patientId = await resolveBookingPatient(holderId, requestedPatientId);
+
+  const target = await prisma.slot.findUnique({ where: { id: slotId }, select: { doctorId: true } });
+  if (!target) throw new HttpError(404, "Slot not found");
+  await assertDoctorBookable(target.doctorId);
+
+  return prisma.$transaction(async (tx) => {
+    // Atomic claim: only one booking can win the race on a given slot.
+    const claimed = await tx.slot.updateMany({
+      where: { id: slotId, isBooked: false, startsAt: { gte: new Date() } },
+      data: { isBooked: true },
+    });
+    if (claimed.count === 0) throw new HttpError(409, "Slot not available", "SLOT_TAKEN");
+
+    const slot = await tx.slot.findUniqueOrThrow({ where: { id: slotId } });
+    return tx.appointment.create({
+      data: {
+        patientId,
+        doctorId: slot.doctorId,
+        slotId: slot.id,
+        status: "PENDING_PAYMENT",
+      },
+    });
+  });
+}
+
 appointmentsRouter.post(
   "/book",
   requireAuth,
   requireRole("PATIENT"),
   asyncHandler(async (req, res) => {
-    const { slotId, patientId: requestedPatientId } = bookAppointmentSchema.parse(req.body);
-    // Who the visit is for: the account holder or one of their own family members.
-    const patientId = await resolveBookingPatient(req.auth!.profileId, requestedPatientId);
-
-    const target = await prisma.slot.findUnique({ where: { id: slotId }, select: { doctorId: true } });
-    if (!target) throw new HttpError(404, "Slot not found");
-    await assertDoctorBookable(target.doctorId);
-
-    const appointment = await prisma.$transaction(async (tx) => {
-      // Atomic claim: only one booking can win the race on a given slot.
-      const claimed = await tx.slot.updateMany({
-        where: { id: slotId, isBooked: false, startsAt: { gte: new Date() } },
-        data: { isBooked: true },
-      });
-      if (claimed.count === 0) throw new HttpError(409, "Slot not available");
-
-      const slot = await tx.slot.findUniqueOrThrow({ where: { id: slotId } });
-      return tx.appointment.create({
-        data: {
-          patientId,
-          doctorId: slot.doctorId,
-          slotId: slot.id,
-          status: "PENDING_PAYMENT",
-        },
-      });
-    });
-
-    res.status(201).json({ appointment });
+    const { slotId, patientId, source } = bookAppointmentSchema.parse(req.body);
+    // A double tap or replay with the same key gets the first hold back, never a second one.
+    const { value: appointment, replayed } = await withIdempotency(
+      `book:${req.auth!.profileId}`,
+      req.get("Idempotency-Key") ?? undefined,
+      `${slotId}:${patientId ?? ""}`,
+      async () => {
+        const created = await holdSlot(req.auth!.profileId, slotId, patientId);
+        if (source === "chat") await markChatBooking(created.id);
+        return created;
+      }
+    );
+    if (replayed) res.set("Idempotent-Replayed", "true");
+    res.status(replayed ? 200 : 201).json({ appointment });
   })
 );
 

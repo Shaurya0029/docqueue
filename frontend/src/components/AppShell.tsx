@@ -26,6 +26,8 @@ export function AppShell({ nav, roleLabel, variant, onLogout, headerExtra }: Pro
   const { pathname } = useLocation();
   const t = useT();
   const bottomNav = variant === "mobile";
+  // The symptom chat uses the whole content area.
+  const wide = pathname.startsWith("/patient/chat");
 
   return (
     <div className="flex min-h-screen">
@@ -112,7 +114,7 @@ export function AppShell({ nav, roleLabel, variant, onLogout, headerExtra }: Pro
           </nav>
         </div>
 
-        <main className={cx("mx-auto w-full max-w-6xl flex-1 px-4 pt-5 sm:px-6 md:pb-10 lg:px-10 lg:pt-10", bottomNav ? "pb-32" : "pb-10")}>
+        <main className={cx("mx-auto w-full flex-1", wide ? "max-w-none" : "max-w-6xl", "px-4 pt-5 sm:px-6 md:pb-10 lg:px-10 lg:pt-10", bottomNav ? "pb-32" : "pb-10")}>
           <motion.div key={pathname} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
             <Outlet />
           </motion.div>

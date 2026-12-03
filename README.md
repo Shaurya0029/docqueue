@@ -75,6 +75,16 @@ A booking is confirmed **only** by Razorpay's signed webhook, never by the brows
 3. In the Razorpay dashboard (test mode), add a webhook for `payment.captured` pointing at `<that URL>/payments/webhook`, with the same secret.
 4. Restart the API, book a slot and pay with one of [Razorpay's test cards](https://razorpay.com/docs/payments/payments/test-card-details/).
 
+## Symptom chatbot
+
+`/patient/chat` (linked from Home): the patient describes symptoms in English or Hindi, gets a specialty, and books a real doctor in the same screen. It is optional; normal search and booking do not depend on it.
+
+- **Safety:** deterministic emergency rules (English, Hindi, romanised Hindi) run before any model call and before any limit; they show "Call 112" with no doctor list, and self-harm phrases show the Tele-MANAS helpline. Numbers live in `frontend/src/features/patient/chat/helplines.ts` (confirm before launch).
+- **Model role:** returns only closed choices (`backend/src/lib/chatbot/output.ts`): a specialty from the database, urgency, who the visit is for, and one of five pre-written follow-up questions (two at most). No free text, no tools. Unknown specialties become General Physician with a reason.
+- **Booking:** only the "Confirm and pay" tap calls `POST /appointments/book`, with an `Idempotency-Key` header; then the normal Razorpay flow, confirmed only by the webhook.
+- **Privacy:** chat text is never stored or logged; the model gets redacted symptom text and the specialty list only. Aggregates (no identifiers) are Redis counters under `chatbot:stats:<date>`.
+- **Settings** (`backend/.env`): `CHATBOT_PROVIDER` (`fake` keyword model for dev/tests, switched off in production; `off`), `CHATBOT_DAILY_BUDGET_PAISE`, `CHATBOT_MESSAGES_PER_HOUR`, `CHATBOT_MAX_MESSAGE_CHARS`, `CHATBOT_TIMEOUT_MS`. A real provider is a class implementing `TriageModel` plus a case in `getTriageModel()`.
+
 ## Waiting-room board links
 
 Each doctor can have one TV link (`/display/<token>`, no login). The token is 256 random bits; the database keeps its SHA-256 for lookups and an AES-256-GCM-encrypted copy so staff can view the link again in Settings.

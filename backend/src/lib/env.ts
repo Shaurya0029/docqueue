@@ -40,6 +40,10 @@ function boardLinkKey(): Buffer {
   return key;
 }
 
+// Symptom chatbot. "fake" is the keyword stand-in for development and tests;
+// it is switched off in production until a real provider is chosen.
+const chatbotProvider = process.env.CHATBOT_PROVIDER ?? "fake";
+
 export const env = {
   port: Number(process.env.PORT ?? 4000),
   nodeEnv,
@@ -60,6 +64,13 @@ export const env = {
   smsMode,
   smsProvider: process.env.SMS_PROVIDER ?? "",
   smsApiKey: process.env.SMS_API_KEY ?? "",
+  chatbotProvider,
+  chatbotEnabled: chatbotProvider !== "off" && !(isProduction && chatbotProvider === "fake"),
+  /** Spending cap for model calls per IST day, in paise. */
+  chatbotDailyBudgetPaise: Number(process.env.CHATBOT_DAILY_BUDGET_PAISE ?? 50_000),
+  chatbotMessagesPerHour: Number(process.env.CHATBOT_MESSAGES_PER_HOUR ?? 20),
+  chatbotMaxMessageChars: Number(process.env.CHATBOT_MAX_MESSAGE_CHARS ?? 500),
+  chatbotTimeoutMs: Number(process.env.CHATBOT_TIMEOUT_MS ?? 8000),
   razorpayKeyId: paymentsMode === "razorpay" ? required("RAZORPAY_KEY_ID") : process.env.RAZORPAY_KEY_ID ?? "",
   razorpayKeySecret: paymentsMode === "razorpay" ? required("RAZORPAY_KEY_SECRET") : process.env.RAZORPAY_KEY_SECRET ?? "",
   razorpayWebhookSecret:

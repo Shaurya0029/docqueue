@@ -17,6 +17,7 @@ import { WalkInPage } from "./features/associate/WalkInPage";
 import { AppointmentsPage } from "./features/patient/AppointmentsPage";
 import { ProfilePage } from "./features/patient/ProfilePage";
 import { FamilyPage } from "./features/patient/FamilyPage";
+import { ChatPage } from "./features/patient/chat/ChatPage";
 import { DisplayBoardPage } from "./features/display/DisplayBoardPage";
 import { AnalyticsPage } from "./features/admin/analytics/AnalyticsPage";
 
@@ -75,6 +76,7 @@ function AppRoutes() {
         <Route path="appointments" element={<AppointmentsPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="family" element={<FamilyPage />} />
+        <Route path="chat" element={<ChatPage />} />
       </Route>
 
       <Route

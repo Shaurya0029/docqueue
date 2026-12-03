@@ -394,15 +394,18 @@ export function Card({
   className = "",
   interactive,
   style,
+  "data-testid": testId,
 }: {
   children: ReactNode;
   className?: string;
   interactive?: boolean;
   style?: CSSProperties;
+  "data-testid"?: string;
 }) {
   return (
     <div
       style={style}
+      data-testid={testId}
       className={cx(
         "rounded-2xl border border-slate-200/70 bg-surface p-4 shadow-soft",
         interactive && "transition-all duration-300 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lift",

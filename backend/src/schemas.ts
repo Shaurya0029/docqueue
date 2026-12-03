@@ -33,6 +33,8 @@ export const bookAppointmentSchema = z.object({
   slotId: z.string().uuid(),
   /** A family member's patient id; omitted (or the holder's own id) books for the account holder. */
   patientId: z.string().uuid().optional(),
+  /** "chat" when booked from the symptom chatbot, for its completion count only. */
+  source: z.literal("chat").optional(),
 });
 
 const isoDate = z

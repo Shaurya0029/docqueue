@@ -25,6 +25,18 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     return;
   }
+  // Malformed JSON: the parser's error quotes the body, so it is never logged.
+  if ((err as { type?: string } | null)?.type === "entity.parse.failed") {
+    res.status(400).json({ error: "Malformed JSON body" });
+    return;
+  }
+  if (req.originalUrl.startsWith("/chat")) {
+    // Chatbot errors may carry the patient's symptom text: log only the kind of error.
+    // eslint-disable-next-line no-console
+    console.error(`chat route error: ${err instanceof Error ? err.name : typeof err}`);
+    res.status(500).json({ error: "Internal server error" });
+    return;
+  }
   // eslint-disable-next-line no-console
   console.error(err);
   res.status(500).json({ error: "Internal server error" });

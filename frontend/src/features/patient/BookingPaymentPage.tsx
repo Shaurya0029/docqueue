@@ -3,28 +3,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../../components/icons";
 import { Alert, Avatar, Button, Card, ErrorState, InfoRow, PageHeader, Reveal, Section, Spinner, StatusChip } from "../../components/ui";
-import { api, apiErrorMessage } from "../../lib/api";
+import { apiErrorMessage } from "../../lib/api";
 import { CheckoutDismissedError, openRazorpayCheckout } from "../../lib/razorpay";
-import type { Appointment } from "../../types/api";
 import { formatDate, formatRupees, formatTime } from "../../lib/formatters";
 import { useAppointment, useCreateOrder, useSimulatePayment } from "./hooks";
 import { useT } from "../../lib/i18n";
-
-const HOLD_MS = 10 * 60 * 1000; // matches the backend's releaseExpiredHolds job
-
-/**
- * The booking is confirmed by the gateway's webhook, not by the browser, so
- * after paying we wait for the server to report the appointment as BOOKED.
- */
-async function waitForBooking(appointmentId: string, timeoutMs = 60_000): Promise<Appointment["status"]> {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const res = await api.get<{ appointment: Appointment }>(`/appointments/${appointmentId}`);
-    const status = res.data.appointment.status;
-    if (status !== "PENDING_PAYMENT" || Date.now() > deadline) return status;
-    await new Promise((r) => setTimeout(r, 1500));
-  }
-}
+import { HOLD_MS, waitForBooking } from "./payment";
 
 function useCountdown(deadline: number | null) {
   const [now, setNow] = useState(() => Date.now());

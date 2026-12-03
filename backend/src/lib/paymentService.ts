@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { countChatBookingCompleted } from "./chatbot/stats";
 import { prisma } from "./prisma";
 import { refundPayment, verifyWebhookSignature } from "./payments";
 import { tokenForSlot, ensureClinicDay } from "./queueService";
@@ -159,6 +160,7 @@ async function confirmCapturedPayment(captured: {
       targetId: appointment.id,
       metadata: { gatewayPaymentId: captured.gatewayPaymentId, token: confirmed.token },
     });
+    await countChatBookingCompleted(appointment.id);
     return { outcome: "confirmed", appointmentId: appointment.id, token: confirmed.token };
   }
 

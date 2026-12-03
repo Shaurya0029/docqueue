@@ -37,6 +37,10 @@ const DOCS: Record<"privacy" | "terms", Doc> = {
         body: msg("For a family member under 18 you act as their parent or legal guardian and give consent on their behalf; we record that you did and when. We collect no tracking or behavioural data about children: a child's visit never uses location (leave-now alerts take only the travel time you type), and their data is never used for profiling or advertising."),
       },
       {
+        heading: msg("Symptom assistant"),
+        body: msg("Optional. If you use “Find the right doctor”, what you type stays in that screen and is not saved by us: it is gone when you leave the screen (if the assistant hands you over to normal search, your words are kept in that browser tab until you close it). Only your symptom words are sent to our assistant service to suggest a kind of doctor, with names, phone numbers and emails removed first; it never receives your name, phone number, family members, appointments or location. We do not write chat text to any log. We keep only counts that cannot identify you (for example, how many chats suggested each kind of doctor and how many led to a booking). The assistant does not give medical advice and cannot book or pay: only you can, by tapping Confirm and pay."),
+      },
+      {
         heading: msg("Waitlist"),
         body: msg("If you join a waitlist for a fully booked day, we keep who it is for, the doctor, the day, when you joined, and any slot offered to you and what happened to it. The clinic sees only how many people are waiting, never who. Each offered slot is texted to your phone once. You can leave at any time; entries end when the day passes, are included in your data download, and are erased if you delete your account or that family member."),
       },

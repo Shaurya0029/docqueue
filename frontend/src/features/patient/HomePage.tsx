@@ -9,6 +9,7 @@ import { LocationChip, LocationPicker } from "../../components/LocationPicker";
 import { cityOf, detectLocation, hasLocationPermission, usePatientLocation } from "../../lib/location";
 import { useT } from "../../lib/i18n";
 import { msg } from "../../lib/i18n";
+import { SYMPTOM_NOTE_KEY, useChatStatus } from "./chat/chatApi";
 
 const SPECIALIZATIONS = [msg("General Physician"), msg("Dermatologist"), msg("Pediatrician"), msg("Cardiologist"), msg("Dentist")];
 
@@ -49,6 +50,23 @@ export function HomePage() {
     };
   }, [location, setLocation]);
   const { data: appointments } = useMyAppointments();
+  const chat = useChatStatus();
+  // Words the patient typed in the chat before it handed over to search: this tab only.
+  const [symptomNote, setSymptomNote] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem(SYMPTOM_NOTE_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const clearSymptomNote = () => {
+    try {
+      sessionStorage.removeItem(SYMPTOM_NOTE_KEY);
+    } catch {
+      /* ignore */
+    }
+    setSymptomNote(null);
+  };
 
   const upcoming = appointments?.find((a) => a.status === "BOOKED" || a.status === "CHECKED_IN" || a.status === "IN_CONSULTATION");
 
@@ -73,6 +91,36 @@ export function HomePage() {
           </div>
         </HeroCard>
       </Reveal>
+
+      {symptomNote && (
+        <Card className="flex items-start gap-3 p-4" data-testid="symptom-note">
+          <Icon name="file" className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">{t("You described: {text}", { text: symptomNote })}</p>
+            <p className="text-xs text-muted">{t("Choose a speciality below or search by name. This note is only on this device and goes away when you close the tab.")}</p>
+          </div>
+          <button type="button" onClick={clearSymptomNote} aria-label={t("Dismiss")} className="rounded-lg p-1 text-muted hover:bg-slate-100">
+            <Icon name="x" className="h-4 w-4" />
+          </button>
+        </Card>
+      )}
+
+      {chat.data?.enabled && (
+        <Reveal delay={0.04}>
+          <Link to="/patient/chat" className="block" data-testid="chat-entry">
+            <Card interactive className="flex items-center gap-4 p-4">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lavender text-accent-700">
+                <Icon name="sparkles" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-ink">{t("Not sure which doctor to see?")}</p>
+                <p className="text-sm text-muted">{t("Describe your symptoms in English or Hindi and we'll suggest a specialist you can book.")}</p>
+              </div>
+              <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-muted" />
+            </Card>
+          </Link>
+        </Reveal>
+      )}
 
       {upcoming && (
         <Reveal delay={0.08}>
