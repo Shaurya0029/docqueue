@@ -64,15 +64,6 @@ export function useDoctorSlots(doctorId: string | null) {
   });
 }
 
-export function useCreateSlot(doctorId: string | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (params: { startsAt: string; endsAt: string }) =>
-      (await api.post(`/doctors/${doctorId}/slots`, params)).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["doctor-slots", doctorId] }),
-  });
-}
-
 export function useCreateBulkSlots(doctorId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({

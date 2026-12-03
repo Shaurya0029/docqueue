@@ -71,11 +71,6 @@ export function luminance(hex: string) {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-export function contrast(a: string, b: string) {
-  const [l1, l2] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (l1 + 0.05) / (l2 + 0.05);
-}
-
 /* ───────── ramps per mode ───────── */
 
 /** Background ramp: light = palette; dark = low shades become tinted dark surfaces. */

@@ -1,4 +1,4 @@
-import type { AuthUser, Role } from "../types/api";
+import type { AuthUser } from "../types/api";
 
 interface SessionState {
   accessToken: string | null;
@@ -32,10 +32,6 @@ export function getRefreshToken(): string | null {
 
 export function getUser(): AuthUser | null {
   return state.user;
-}
-
-export function getRole(): Role | null {
-  return state.user?.role ?? null;
 }
 
 export function setSession(accessToken: string, refreshToken: string, user: AuthUser): void {
