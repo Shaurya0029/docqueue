@@ -82,7 +82,7 @@ paymentsRouter.post(
   requireAuth,
   requireRole("PATIENT"),
   asyncHandler(async (req, res) => {
-    if (env.paymentsMode !== "stub" || env.isProduction) throw new HttpError(404, "Not found");
+    if (env.paymentsMode !== "stub" || !env.stubAllowed) throw new HttpError(404, "Not found");
     const { appointmentId } = createOrderSchema.parse(req.body);
     const payment = await prisma.payment.findFirst({ where: { appointmentId, appointment: ownedByAccount(req.auth!.profileId) } });
     if (!payment || !payment.gatewayOrderId) {

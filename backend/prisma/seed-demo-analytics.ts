@@ -49,7 +49,7 @@ async function chunked<T>(rows: T[], insert: (batch: T[]) => Promise<unknown>, s
 }
 
 async function add() {
-  if (process.env.NODE_ENV === "production") throw new Error("Refusing to add demo data in production");
+  if (process.env.NODE_ENV === "production" && process.env.DEMO_MODE !== "true") throw new Error("Refusing to add demo data in production");
   const admin = await prisma.admin.findFirst({ where: { user: { phoneNumber: "+919800000001" } } });
   if (!admin) throw new Error("Dev admin +919800000001 not found: run `npm run seed` first");
   if (await prisma.clinic.findFirst({ where: { name: DEMO_CLINIC_NAME } })) {

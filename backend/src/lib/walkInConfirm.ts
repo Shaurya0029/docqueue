@@ -29,7 +29,7 @@ export async function sendFamilyCode(params: { holderUserId: string; phoneNumber
   if (!(await withinLimit(`walkin-family:rate:${params.holderUserId}`, MAX_FAMILY_CODES_PER_HOUR, 3600))) {
     throw new HttpError(429, "Too many confirmation codes for this number. Add the patient as a separate walk-in.");
   }
-  const devMode = env.smsMode === "stub" && !env.isProduction;
+  const devMode = env.smsMode === "stub" && env.stubAllowed;
   const code = devMode ? DEV_OTP : String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   await redis
     .multi()

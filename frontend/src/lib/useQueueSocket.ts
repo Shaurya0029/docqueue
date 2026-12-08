@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getAccessToken } from "./session";
 
-import { WS_URL } from "./wsUrl";
+import { WS_URL } from "./config";
 
 /**
  * Opens a WebSocket subscribed to one doctor's queue channel and invalidates

@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { translate, type Vars } from "../../lib/i18n";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
-import { WS_URL } from "../../lib/wsUrl";
+import { API_URL, WS_URL } from "../../lib/config";
 /** Poll this often while the live connection is down, and once a minute anyway as a safety net. */
 const POLL_DISCONNECTED_MS = 10_000;
 const POLL_CONNECTED_MS = 60_000;

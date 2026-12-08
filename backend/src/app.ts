@@ -1,4 +1,6 @@
 import express from "express";
+import path from "path";
+import fs from "fs";
 import cors from "cors";
 import { env } from "./lib/env";
 import { authRouter, meRouter } from "./routes/auth";
@@ -29,22 +31,40 @@ export function createApp() {
     })
   );
 
-  app.get("/health", (_req, res) => res.json({ ok: true }));
+  app.get("/health", (_req, res) => res.json({ ok: true, demo: env.demoMode }));
 
-  app.use("/auth", authRouter);
-  app.use("/me", meRouter);
-  app.use("/me/patient", patientRouter);
-  app.use("/doctors", doctorsRouter);
-  app.use("/appointments", appointmentsRouter);
-  app.use("/payments", paymentsRouter);
-  app.use("/chat", chatRouter); // symptom chatbot (patients); never books by itself
-  app.use("/appointments/qr", qrRouter);
-  app.use(doctorSettingsRouter); // /doctors/:id/slots, /slots/:id, /doctors/:id, /doctors/:id/earnings
-  app.use(queueRouter); // /doctors/:id/queue, /appointments/doctor/:id/call-next, etc.
-  app.use(displayRouter); // /display/:token (public TV board), /doctors/:id/display-link
-  app.use(waitlistRouter); // /waitlist/..., /doctors/:id/waitlist
-  app.use(analyticsRouter); // /admin/analytics, /admin/analytics/export.csv
-  app.use(adminRouter); // /clinics, /admin/overview, /admin/audit-log
+  const api = express.Router();
+
+  api.use("/auth", authRouter);
+  api.use("/me", meRouter);
+  api.use("/me/patient", patientRouter);
+  api.use("/doctors", doctorsRouter);
+  api.use("/appointments", appointmentsRouter);
+  api.use("/payments", paymentsRouter);
+  api.use("/chat", chatRouter); // symptom chatbot (patients); never books by itself
+  api.use("/appointments/qr", qrRouter);
+  api.use(doctorSettingsRouter); // /doctors/:id/slots, /slots/:id, /doctors/:id, /doctors/:id/earnings
+  api.use(queueRouter); // /doctors/:id/queue, /appointments/doctor/:id/call-next, etc.
+  api.use(displayRouter); // /display/:token (public TV board), /doctors/:id/display-link
+  api.use(waitlistRouter); // /waitlist/..., /doctors/:id/waitlist
+  api.use(analyticsRouter); // /admin/analytics, /admin/analytics/export.csv
+  api.use(adminRouter); // /clinics, /admin/overview, /admin/audit-log
+
+  app.get("/api/health", (_req, res) => res.json({ ok: true, demo: env.demoMode }));
+  app.use("/api", api);
+
+  // Single-service deploys: serve the built frontend, falling back to
+  // index.html for client-side routes. API paths stay reachable under /api.
+  if (env.frontendDist && fs.existsSync(path.join(env.frontendDist, "index.html"))) {
+    const dist = path.resolve(env.frontendDist);
+    app.use(express.static(dist, { index: false, maxAge: "1h" }));
+    app.get(/^\/(?!api\/|ws$|health$).*/, (req, res, next) => {
+      if (!req.accepts("html")) return next();
+      res.sendFile(path.join(dist, "index.html"));
+    });
+  } else {
+    app.use(api);
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -42,7 +42,7 @@ export async function requestOtp(phone: string, ip: string): Promise<{ devOtp?: 
     throw new HttpError(429, "Too many OTP requests. Try again later.");
   }
 
-  const devMode = env.smsMode === "stub" && !env.isProduction;
+  const devMode = env.smsMode === "stub" && env.stubAllowed;
   const code = devMode ? DEV_OTP : String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
   await redis.multi().set(otpKey(phone), hashCode(phone, code), "EX", OTP_TTL_SECONDS).del(attemptsKey(phone)).exec();
   await getSmsProvider().send(phone, `${code} is your MEDORA verification code. It expires in 5 minutes. Do not share it.`);

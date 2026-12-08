@@ -1,8 +1,9 @@
 import axios, { type AxiosError } from "axios";
+import { API_URL } from "./config";
 import { getAccessToken, getRefreshToken, setAccessToken, triggerUnauthorized } from "./session";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:4000",
+  baseURL: API_URL,
 });
 
 api.interceptors.request.use((config) => {

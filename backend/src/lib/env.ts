@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "crypto";
 
 function required(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
@@ -8,6 +9,13 @@ function required(name: string, fallback?: string): string {
 
 const nodeEnv = process.env.NODE_ENV ?? "development";
 const isProduction = nodeEnv === "production";
+/**
+ * Public demo deployment: allows the stub SMS provider (fixed OTP) and stub
+ * payments even with NODE_ENV=production, and tells the frontend to show a
+ * "demo" banner with sample logins. Never set this on a real clinic deploy.
+ */
+const demoMode = process.env.DEMO_MODE === "true";
+const stubAllowed = !isProduction || demoMode;
 
 /** A dev-only default, refused in production so a real deploy must set the value. */
 function devDefault(name: string, fallback: string): string {
@@ -17,13 +25,13 @@ function devDefault(name: string, fallback: string): string {
 // "live" was the old name for the real gateway; keep accepting it.
 const rawPaymentsMode = process.env.PAYMENTS_MODE ?? "stub";
 const paymentsMode: "stub" | "razorpay" = rawPaymentsMode === "stub" ? "stub" : "razorpay";
-if (isProduction && paymentsMode === "stub") {
-  throw new Error("PAYMENTS_MODE=stub is not allowed when NODE_ENV=production");
+if (!stubAllowed && paymentsMode === "stub") {
+  throw new Error("PAYMENTS_MODE=stub is not allowed when NODE_ENV=production (unless DEMO_MODE=true)");
 }
 
 const smsMode: "stub" | "live" = process.env.SMS_MODE === "live" ? "live" : "stub";
-if (isProduction && smsMode === "stub") {
-  throw new Error("SMS_MODE=stub is not allowed when NODE_ENV=production");
+if (!stubAllowed && smsMode === "stub") {
+  throw new Error("SMS_MODE=stub is not allowed when NODE_ENV=production (unless DEMO_MODE=true)");
 }
 
 /**
@@ -34,7 +42,11 @@ if (isProduction && smsMode === "stub") {
  */
 const DEV_BOARD_LINK_KEY = "ZGV2LW9ubHktYm9hcmQtbGluay1rZXktMzItYnl0ZXM="; // "dev-only-board-link-key-32-bytes"
 function boardLinkKey(): Buffer {
-  const raw = devDefault("BOARD_LINK_KEY", DEV_BOARD_LINK_KEY);
+  // A demo deploy without an explicit key derives one from JWT_SECRET (itself random per deploy).
+  const raw =
+    demoMode && !process.env.BOARD_LINK_KEY && process.env.JWT_SECRET
+      ? crypto.createHash("sha256").update(`board-link:${process.env.JWT_SECRET}`).digest("base64")
+      : devDefault("BOARD_LINK_KEY", DEV_BOARD_LINK_KEY);
   const key = Buffer.from(raw, "base64");
   if (key.length !== 32) throw new Error("BOARD_LINK_KEY must be 32 bytes, base64-encoded (openssl rand -base64 32)");
   return key;
@@ -48,6 +60,10 @@ export const env = {
   port: Number(process.env.PORT ?? 4000),
   nodeEnv,
   isProduction,
+  demoMode,
+  stubAllowed,
+  // Built frontend to serve from the API (single-service deploys); empty = API only.
+  frontendDist: process.env.FRONTEND_DIST ?? "",
   databaseUrl: required("DATABASE_URL"),
   redisUrl: required("REDIS_URL", "redis://localhost:6379"),
   jwtSecret: required("JWT_SECRET"),

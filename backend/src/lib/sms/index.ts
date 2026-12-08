@@ -6,7 +6,7 @@ export type { SmsProvider } from "./provider";
 export { ConsoleSmsProvider } from "./consoleProvider";
 
 function createProvider(): SmsProvider {
-  if (env.smsMode === "stub") return new ConsoleSmsProvider(env.nodeEnv);
+  if (env.smsMode === "stub") return new ConsoleSmsProvider(env.stubAllowed ? "development" : env.nodeEnv);
   switch (env.smsProvider) {
     // Add the real provider here once chosen, e.g.
     // case "msg91": return new Msg91SmsProvider(env.smsApiKey);

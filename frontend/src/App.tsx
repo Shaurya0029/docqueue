@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { DemoBanner } from "./components/DemoBanner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "./features/auth/AuthContext";
 import { PreferencesProvider } from "./lib/preferences";
@@ -134,6 +135,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
+            <DemoBanner />
             <AppRoutes />
           </AuthProvider>
         </BrowserRouter>
